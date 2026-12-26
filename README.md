@@ -56,6 +56,15 @@ wtfjh --save siri.json --at 06:31:04
 wtfjh --load siri.json --all
 ```
 
+Every app does a lot of the same things when it opens. To see only what's different about one, save a recording of something ordinary, and leave out whatever they have in common:
+
+```sh
+wtfjh --save fontbook.json -- open -a "Font Book"
+wtfjh --unlike fontbook.json -- open -a Chess
+```
+
+wtfjh doesn't close what it opens, and opening an app that's already open isn't the same as launching it. To launch it fresh every time, have the command close it again: `wtfjh -- sh -c 'open -a Chess; sleep 2; pkill -x Chess'`.
+
 A saved recording has everything that was logged at the time in it, not only what wtfjh shows. Only your account can read the file, but think before you send it to anybody.
 
 `wtfjh --help` lists the rest of the options.

@@ -19,6 +19,7 @@ let usage = """
 	  -n, --lines N         The most events to show. Default: 25.
 	  -a, --all             Show every unusual event.
 	      --save FILE       Keep the recording in a new file, to look at again later.
+	      --unlike FILE     Leave out whatever also happened in this saved recording. Can be repeated.
 	      --about WORD      Prefer processes with this word in their names. Can be repeated.
 	      --ignore PROCESS  Leave a process out. Can be repeated.
 	  -h, --help            Show this help.
@@ -43,6 +44,7 @@ var times: [String] = []
 var command: [String] = []
 var savePath: String?
 var loadPath: String?
+var unlikePaths: [String] = []
 
 var arguments = Array(CommandLine.arguments.dropFirst())
 while !arguments.isEmpty {
@@ -65,6 +67,7 @@ while !arguments.isEmpty {
 	case "-w", "--wait": wait = seconds()
 	case "-n", "--lines": limit = whole()
 	case "-a", "--all": limit = nil
+	case "--unlike": unlikePaths.append(value())
 	case "--about": about.append(value())
 	case "--ignore": ignoring.insert(value())
 	case "--save": savePath = value()
@@ -153,13 +156,15 @@ func run(_ command: [String], for wait: Double) async throws {
 }
 
 do {
+	// Read these first, so that a wrong name doesn't waste a recording.
+	let unlike = try unlikePaths.map(Session.load)
 	let session: Session
 	if let loadPath {
 		session = try Session.load(from: loadPath)
 	} else {
 		session = try await record()
 	}
-	print(Report.text(Analysis(baseline: session.baseline, runs: session.runs, about: about, ignoring: ignoring), limit: limit))
+	print(Report.text(Analysis(baseline: session.baseline, runs: session.runs, about: about, ignoring: ignoring, unlike: unlike), limit: limit))
 	// Save last, so that a file that can't be written doesn't lose the report.
 	if let savePath {
 		try session.save(to: savePath)

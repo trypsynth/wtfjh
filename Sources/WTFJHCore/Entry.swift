@@ -25,11 +25,15 @@ public struct Entry: Codable, Sendable {
 	/// Identifies "the same message", whatever numbers were in it. The format string does most of the work.
 	/// Some programs log everything through "%s", so when a format says nothing itself, the text goes in too.
 	/// launchd puts the job and its process ID in the subsystem.
-	public var key: String {
+	public var key: String { key(apps: []) }
+
+	/// The same, but with the names of these apps taken out, so that one app doing something matches another doing it.
+	func key(apps: Set<String>) -> String {
 		let launchd = process == "launchd"
-		var key = "\(process)\u{1F}\(launchd ? Text.withoutNumbers(subsystem) : subsystem)\u{1F}\(category)\u{1F}\(format)"
+		let name = apps.contains(process) ? "\u{1F}app" : process
+		var key = "\(name)\u{1F}\(launchd ? (apps.isEmpty ? Text.withoutNumbers(subsystem) : "") : subsystem)\u{1F}\(category)\u{1F}\(format)"
 		if launchd || Text.isGeneric(format) {
-			key += "\u{1F}" + Text.withoutNumbers(message)
+			key += "\u{1F}" + Text.withoutNumbers(apps.reduce(message) { $0.replacingOccurrences(of: $1, with: "app") })
 		}
 		return key
 	}

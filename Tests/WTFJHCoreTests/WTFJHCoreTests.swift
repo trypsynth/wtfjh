@@ -135,3 +135,16 @@ private func launch(pid: Int, ran: Int) -> [Entry] {
 	#expect(throws: Session.Failure.self) { try Session.load(from: "/etc/hosts") }
 	#expect(throws: Session.Failure.self) { try Session.load(from: "/nonexistent") }
 }
+
+@Test func leavesOutWhatAnotherRecordingHas() {
+	func open(_ name: String, extra: [Entry]) -> Recording {
+		recording([
+			entry(1, "launchd", "Successfully spawned \(name)[70] because launch job demand", format: "%s", pid: 1, subsystem: "gui/501/application.com.example.\(name).1 [70]"),
+			entry(1.1, name, "Session activated"),
+			entry(1.2, "Dock", "Inserting tile"),
+		] + extra)
+	}
+	let other = Session(baseline: recording([]), runs: [open("Kettle", extra: [])])
+	let analysis = Analysis(baseline: recording([]), runs: [open("Toaster", extra: [entry(1.3, "Toaster", "The coils are warming up")])], unlike: [other])
+	#expect(analysis.events.map(\.entry.message) == ["The coils are warming up"])
+}

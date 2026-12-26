@@ -28,7 +28,7 @@ public struct Analysis: Sendable {
 	public var kept: Int
 	public var runs: Int
 
-	public init(baseline: Recording, runs: [Recording], about: [String] = [], ignoring: Set<String> = []) {
+	public init(baseline: Recording, runs: [Recording], about: [String] = [], ignoring: Set<String> = [], unlike: [Session] = []) {
 		let ignored = Set(ignoring.map { $0.lowercased() }).union(["log", "wtfjh"])
 		func counts(_ recording: Recording) -> [String: Int] {
 			recording.entries.reduce(into: [:]) { $0[$1.key, default: 0] += 1 }
@@ -57,7 +57,13 @@ public struct Analysis: Sendable {
 			found[key]!.last = offset
 		}
 		let scale = baseline.duration > 0 ? first.duration / baseline.duration : 1
+		let apps = Launchd.apps(first.entries)
+		let elsewhere = unlike.flatMap(\.runs).reduce(into: Set<String>()) { keys, run in
+			let apps = Launchd.apps(run.entries)
+			for entry in run.entries { keys.insert(entry.key(apps: apps)) }
+		}
 		let unusual = found.filter { key, event in
+			if !elsewhere.isEmpty && elsewhere.contains(event.entry.key(apps: apps)) { return false }
 			guard others.allSatisfy({ $0[key] != nil }) else { return false }
 			guard let usual = idle[key] else { return true }
 			// Something that happens anyway only counts if it's suddenly happening a lot more.
@@ -140,11 +146,7 @@ enum Score {
 
 	/// The names of apps that launchd started for the user, which are probably what this is all about.
 	static func launchedApps(_ entries: [Entry]) -> Set<String> {
-		words(entries.compactMap { entry in
-			guard entry.process == "launchd", entry.subsystem.contains("/application."),
-				let match = entry.message.firstMatch(of: /Successfully spawned (.+?)\[/) else { return nil }
-			return String(match.1)
-		})
+		words(Array(Launchd.apps(entries)))
 	}
 
 	static func score(_ entry: Entry, words: Set<String>) -> Int {
@@ -177,6 +179,15 @@ enum Launchd {
 	enum Event: Equatable {
 		case started(String)
 		case quit(String, after: Int)
+	}
+
+	/// The apps that launchd started, as opposed to all the services it starts all day.
+	static func apps(_ entries: [Entry]) -> Set<String> {
+		Set(entries.compactMap { entry in
+			guard entry.process == "launchd", entry.subsystem.contains("/application."),
+				let match = entry.message.firstMatch(of: /Successfully spawned (.+?)\[/) else { return nil }
+			return String(match.1)
+		})
 	}
 
 	/// Reads launchd's two useful messages: that it started something, and that something quit.

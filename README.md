@@ -19,7 +19,7 @@ Here's some of what it says about opening Siri on macOS 27:
 
 ## Install
 
-You need macOS 14 or later, Swift 6 or later, and an administrator account, because macOS doesn't let other accounts read the log.
+You need macOS 14 or later, and an administrator account, because macOS doesn't let other accounts read the log. To build it, you also need Swift 6 or later.
 
 ```sh
 git clone https://github.com/trypsynth/wtfjh
@@ -48,6 +48,15 @@ To look at something that already happened, give it the time. If it happened mor
 ```sh
 wtfjh --at 06:31:04 --at 06:32:07
 ```
+
+macOS doesn't keep its log for long. To hang on to a recording, save it, and look at it again whenever you like, with different options if you want:
+
+```sh
+wtfjh --save siri.json --at 06:31:04
+wtfjh --load siri.json --all
+```
+
+A saved recording has everything that was logged at the time in it, not only what wtfjh shows. Only your account can read the file, but think before you send it to anybody.
 
 `wtfjh --help` lists the rest of the options.
 

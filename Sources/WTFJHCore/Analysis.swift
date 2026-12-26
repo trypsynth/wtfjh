@@ -1,7 +1,7 @@
 import Foundation
 
 /// A stretch of log.
-public struct Recording: Sendable {
+public struct Recording: Codable, Sendable {
 	public var start: Date
 	public var duration: TimeInterval
 	public var entries: [Entry]

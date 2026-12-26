@@ -1,7 +1,7 @@
 import Foundation
 
 /// One line of the unified log.
-public struct Entry: Sendable {
+public struct Entry: Codable, Sendable {
 	public var time: Date
 	public var process: String
 	public var pid: Int

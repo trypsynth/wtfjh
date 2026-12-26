@@ -117,3 +117,21 @@ private func launch(pid: Int, ran: Int) -> [Entry] {
 	let analysis = Analysis(baseline: recording([]), runs: [run(ready: 1.2), run(ready: 3)])
 	#expect(analysis.highlights(1).map(\.entry.message) == ["State changed from bread to toast"])
 }
+
+@Test func savesAndLoads() throws {
+	let path = NSTemporaryDirectory() + "wtfjh-\(UUID().uuidString).json"
+	defer { try? FileManager.default.removeItem(atPath: path) }
+	let session = Session(baseline: recording([]), runs: [recording(launch(pid: 100, ran: 53))])
+	try session.save(to: path)
+	let loaded = try Session.load(from: path)
+	#expect(Report.text(Analysis(baseline: loaded.baseline, runs: loaded.runs), limit: 25)
+		== Report.text(Analysis(baseline: session.baseline, runs: session.runs), limit: 25))
+	#expect(try FileManager.default.attributesOfItem(atPath: path)[.posixPermissions] as? Int == 0o600)
+	// Never over the top of something else.
+	#expect(throws: Session.Failure.self) { try session.save(to: path) }
+}
+
+@Test func refusesOtherFiles() {
+	#expect(throws: Session.Failure.self) { try Session.load(from: "/etc/hosts") }
+	#expect(throws: Session.Failure.self) { try Session.load(from: "/nonexistent") }
+}

@@ -10,6 +10,7 @@ let usage = """
 	  wtfjh [options]                  Do something yourself, and press Return around it.
 	  wtfjh [options] -- COMMAND ...   Run a command, such as: wtfjh -- open -a Calculator
 	  wtfjh [options] --at TIME        Look at something that already happened, such as: --at 06:31:04
+	  wtfjh [options] --load FILE      Look at a recording that --save kept.
 
 	options:
 	  -r, --runs N          How many times to do it. Only what happens every time is kept. Default: 3.
@@ -17,6 +18,7 @@ let usage = """
 	  -w, --wait SECS       How long to keep listening after a command starts, or after --at. Default: 5.
 	  -n, --lines N         The most events to show. Default: 25.
 	  -a, --all             Show every unusual event.
+	      --save FILE       Keep the recording in a new file, to look at again later.
 	      --about WORD      Prefer processes with this word in their names. Can be repeated.
 	      --ignore PROCESS  Leave a process out. Can be repeated.
 	  -h, --help            Show this help.
@@ -39,6 +41,8 @@ var about: [String] = []
 var ignoring: Set<String> = []
 var times: [String] = []
 var command: [String] = []
+var savePath: String?
+var loadPath: String?
 
 var arguments = Array(CommandLine.arguments.dropFirst())
 while !arguments.isEmpty {
@@ -63,6 +67,8 @@ while !arguments.isEmpty {
 	case "-a", "--all": limit = nil
 	case "--about": about.append(value())
 	case "--ignore": ignoring.insert(value())
+	case "--save": savePath = value()
+	case "--load": loadPath = value()
 	case "--at": times.append(value())
 	case "-h", "--help":
 		print(usage)
@@ -75,6 +81,8 @@ while !arguments.isEmpty {
 	}
 }
 if !times.isEmpty && !command.isEmpty { fail("--at and a command don't go together") }
+if loadPath != nil && !(times.isEmpty && command.isEmpty && savePath == nil) { fail("--load only goes with options about what to show") }
+if let savePath, FileManager.default.fileExists(atPath: savePath) { fail("\(savePath) already exists") }
 
 func parseTime(_ text: String) -> Date {
 	let formatter = DateFormatter()
@@ -107,7 +115,8 @@ func run(_ command: [String], for wait: Double) async throws {
 	}
 }
 
-do {
+/// Records everything the options ask for.
+@MainActor func record() async throws -> Session {
 	var spans: [(start: Date, end: Date)] = []
 	let idle: (start: Date, end: Date)
 	if !times.isEmpty {
@@ -140,7 +149,22 @@ do {
 	var recordings = try await LogStore.recordings([idle] + spans)
 	let baseline = recordings.removeFirst()
 	if recordings.allSatisfy(\.entries.isEmpty) { fail("the log has nothing from then") }
-	print(Report.text(Analysis(baseline: baseline, runs: recordings, about: about, ignoring: ignoring), limit: limit))
+	return Session(baseline: baseline, runs: recordings)
+}
+
+do {
+	let session: Session
+	if let loadPath {
+		session = try Session.load(from: loadPath)
+	} else {
+		session = try await record()
+	}
+	print(Report.text(Analysis(baseline: session.baseline, runs: session.runs, about: about, ignoring: ignoring), limit: limit))
+	// Save last, so that a file that can't be written doesn't lose the report.
+	if let savePath {
+		try session.save(to: savePath)
+		say("Saved to \(savePath). It has raw log text in it, so look through it before you share it.")
+	}
 } catch {
 	fail("\(error)")
 }

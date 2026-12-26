@@ -4,7 +4,7 @@ What the fuck just happened?
 
 You do something on your Mac, and wtfjh tells you what your Mac did about it, across every process, as a short plain-text timeline.
 
-macOS logs thousands of lines a second, and nearly all of them have nothing to do with you. wtfjh listens to your Mac doing nothing first, then has you do the thing a few times. It throws out whatever happens anyway, and whatever didn't happen every time, and shows the most interesting part of what's left.
+macOS logs thousands of lines a second, and nearly all of them have nothing to do with you. wtfjh listens to your Mac doing nothing first, then has you do the thing a few times. It throws out whatever happens anyway, and whatever didn't happen every time, doubts anything whose timing jumps around, and shows the most interesting part of what's left.
 
 Here's some of what it says about opening Siri on macOS 27:
 

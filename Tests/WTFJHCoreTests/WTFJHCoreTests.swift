@@ -97,3 +97,23 @@ private func launch(pid: Int, ran: Int) -> [Entry] {
 	let run = recording([entry(1, "Toaster", "LaunchServices database schema version: 1"), entry(2, "Toaster", "The toast is on fire")])
 	#expect(Analysis(baseline: recording([]), runs: [run]).highlights(1).map(\.entry.message) == ["The toast is on fire"])
 }
+
+@Test func ranksWanderingProcessesLast() {
+	func run(start: Double, stray: Double) -> Recording {
+		recording([entry(start, "Toaster", "Somebody pushed the lever"), entry(start + 0.1, "Heater", "The coils are warming up"),
+			entry(start + 0.2, "Bell", "Ding, the toast is ready"), entry(stray, "locationd", "Launch request opened")])
+	}
+	// The second run starts a second late, which isn't the same as wandering.
+	let analysis = Analysis(baseline: recording([]), runs: [run(start: 1, stray: 1.1), run(start: 2, stray: 4)])
+	#expect(analysis.events.count == 4)
+	#expect(!analysis.highlights(3).contains { $0.entry.process == "locationd" })
+}
+
+@Test func trustsAProcessThatWasOnlySlowOnce() {
+	func run(ready: Double) -> Recording {
+		recording([entry(1, "Toaster", "Somebody pushed the lever"), entry(1.1, "Toaster", "The coils are warming up"),
+			entry(ready, "Toaster", "State changed from bread to toast")])
+	}
+	let analysis = Analysis(baseline: recording([]), runs: [run(ready: 1.2), run(ready: 3)])
+	#expect(analysis.highlights(1).map(\.entry.message) == ["State changed from bread to toast"])
+}

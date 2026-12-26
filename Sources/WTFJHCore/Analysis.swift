@@ -35,6 +35,12 @@ public struct Analysis: Sendable {
 		}
 		let idle = counts(baseline)
 		let others = runs.dropFirst().map(counts)
+		let firsts = runs.map { run in
+			run.entries.reduce(into: [String: TimeInterval]()) { times, entry in
+				let key = entry.key
+				if times[key] == nil { times[key] = entry.time.timeIntervalSince(run.start) }
+			}
+		}
 		self.runs = runs.count
 		guard let first = runs.first else {
 			(events, logged, kept) = ([], 0, 0)
@@ -51,20 +57,42 @@ public struct Analysis: Sendable {
 			found[key]!.last = offset
 		}
 		let scale = baseline.duration > 0 ? first.duration / baseline.duration : 1
-		let kept = found.filter { key, event in
+		let unusual = found.filter { key, event in
 			guard others.allSatisfy({ $0[key] != nil }) else { return false }
 			guard let usual = idle[key] else { return true }
 			// Something that happens anyway only counts if it's suddenly happening a lot more.
 			return event.count >= 20 && Double(event.count) > 10 * max(1, Double(usual) * scale)
-		}.values
+		}
+		let kept = unusual.values
+		// A slow run makes real events late too, so only doubt a process when most of what it said wandered.
+		let wandering = Self.wandering(Array(unusual.keys), in: firsts)
+		var steadiness: [String: Int] = [:]
+		for (key, event) in unusual { steadiness[event.entry.process, default: 0] += wandering.contains(key) ? -1 : 1 }
 		let words = Score.words(about).union(Score.launchedApps(kept.map(\.entry)))
 		logged = first.entries.count
 		self.kept = kept.reduce(0) { $0 + $1.count }
-		events = kept.map {
-			var event = $0
-			event.score = Score.score(event.entry, words: words)
+		events = unusual.map { key, event in
+			var event = event
+			event.score = Score.score(event.entry, words: words) - (wandering.contains(key) && steadiness[event.entry.process, default: 0] < 0 ? 6 : 0)
 			return event
 		}.sorted { $0.offset < $1.offset }
+	}
+
+	/// The messages that came at a different moment in each run, which might make them a coincidence.
+	/// Runs don't all start the same distance from the action, so this lines them up by their typical difference first.
+	static func wandering(_ keys: [String], in runs: [[String: TimeInterval]]) -> Set<String> {
+		guard let first = runs.first, runs.count > 1, !keys.isEmpty else { return [] }
+		var result: Set<String> = []
+		for run in runs.dropFirst() {
+			let differences = keys.compactMap { key in run[key].flatMap { time in first[key].map { time - $0 } } }.sorted()
+			guard !differences.isEmpty else { continue }
+			let shift = differences[differences.count / 2]
+			for key in keys {
+				guard let time = run[key], let original = first[key] else { continue }
+				if abs(time - original - shift) > 0.3 { result.insert(key) }
+			}
+		}
+		return result
 	}
 
 	/// The most telling events, in the order they happened. Each pick makes its neighbors from the same process

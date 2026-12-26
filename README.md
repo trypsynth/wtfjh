@@ -1,0 +1,66 @@
+# wtfjh
+
+What the fuck just happened?
+
+You do something on your Mac, and wtfjh tells you what your Mac did about it, across every process, as a short plain-text timeline.
+
+macOS logs thousands of lines a second, and nearly all of them have nothing to do with you. wtfjh listens to your Mac doing nothing first, then has you do the thing a few times. It throws out whatever happens anyway, and whatever didn't happen every time, and shows the most interesting part of what's left.
+
+Here's some of what it says about opening Siri on macOS 27:
+
+```
+0 ms: Siri[69443] started
+38 ms: Siri[1470]: application became active
+46 ms: Siri[1470]: SiriNCActionHotkeyActivate - Unspecified
+46 ms: Siri[69443] quit after 53 ms
+145 ms: Siri[1470]: [Campo] Activation request handled successfully
+229 ms: Siri AI: From SRUIFSiriSessionStateIdle; To SRUIFSiriSessionStateListening; Event SRUIFSiriSessionEventSpeechRecordingBegan
+```
+
+## Install
+
+You need macOS 14 or later, Swift 6 or later, and an administrator account, because macOS doesn't let other accounts read the log.
+
+```sh
+git clone https://github.com/trypsynth/wtfjh
+cd wtfjh
+swift build -c release
+sudo mkdir -p /usr/local/bin
+sudo cp "$(swift build -c release --show-bin-path)/wtfjh" /usr/local/bin
+```
+
+## Use
+
+To do something yourself, run it with nothing else, and follow along:
+
+```sh
+wtfjh
+```
+
+To have it run a command, put the command after `--`. It really does run it, three times unless you say otherwise:
+
+```sh
+wtfjh -- open -a Calculator
+```
+
+To look at something that already happened, give it the time. If it happened more than once, give it every time, and it'll only keep what they have in common:
+
+```sh
+wtfjh --at 06:31:04 --at 06:32:07
+```
+
+`wtfjh --help` lists the rest of the options.
+
+## Good to know
+
+- Times count from the first event shown, and come from the first run.
+- A number after a process's name, like `Siri[1470]`, is its process ID. You only get one when two processes have the same name, or when something starts or quits.
+- Picking the interesting lines is guesswork. `--all` shows everything unusual, and `--about` nudges it toward the processes you care about.
+- macOS hides some of what it logs, and it shows up as `<private>`. wtfjh can't get it back.
+- If you use VoiceOver, it logs what it's doing too. `--ignore VoiceOver` leaves it out.
+- macOS throws away its quieter messages after a while, so `--at` works best on things that happened recently.
+- The output can have file names, addresses, and other things about you in it. Read it before you post it.
+
+## License
+
+MIT. See [LICENSE](LICENSE).

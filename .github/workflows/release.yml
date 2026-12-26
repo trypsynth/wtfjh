@@ -1,0 +1,42 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  # A manual run builds everything without publishing.
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: swift test
+      - name: Build for Apple silicon and Intel
+        run: |
+          name=wtfjh-${GITHUB_REF_NAME//\//-}-macos
+          mkdir -p "build/$name" dist
+          for arch in arm64 x86_64; do
+            swift build -c release --triple "$arch-apple-macosx14.0" --scratch-path ".build-$arch"
+            cp "$(swift build -c release --triple "$arch-apple-macosx14.0" --scratch-path ".build-$arch" --show-bin-path)/wtfjh" "build/wtfjh-$arch"
+          done
+          lipo -create build/wtfjh-arm64 build/wtfjh-x86_64 -output "build/$name/wtfjh"
+          lipo "build/$name/wtfjh" -verify_arch arm64 x86_64
+          # Joining the two loses the signature that Apple silicon insists on. This one names nobody.
+          codesign --force --sign - "build/$name/wtfjh"
+          "build/$name/wtfjh" --help
+          cp README.md LICENSE "build/$name/"
+          tar -czf "dist/$name.tar.gz" -C build "$name"
+          (cd dist && shasum -a 256 *.tar.gz > checksums.txt)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/*
+      - name: Publish
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/* --title "$GITHUB_REF_NAME" --generate-notes

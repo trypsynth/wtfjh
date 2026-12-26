@@ -1,0 +1,23 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: swift build -c release
+      - run: swift test
+      - name: Try it for real
+        run: |
+          bin=$(swift build -c release --show-bin-path)/wtfjh
+          "$bin" -b 2 -w 1 -r 2 --save run.json -- true | tee live.txt
+          "$bin" --load run.json > loaded.txt
+          diff live.txt loaded.txt

@@ -17,7 +17,7 @@ jobs:
       - run: swift test
       - name: Build for Apple silicon and Intel
         run: |
-          name=wtfjh-${GITHUB_REF_NAME//\//-}-macos
+          name=wtfjh-macos
           mkdir -p "build/$name" dist
           for arch in arm64 x86_64; do
             swift build -c release --triple "$arch-apple-macosx14.0" --scratch-path ".build-$arch"
@@ -28,6 +28,11 @@ jobs:
           # Joining the two loses the signature that Apple silicon insists on. This one names nobody.
           codesign --force --sign - "build/$name/wtfjh"
           "build/$name/wtfjh" --help
+          version=$("build/$name/wtfjh" --version)
+          if [[ $GITHUB_REF == refs/tags/* && "$version" != "wtfjh ${GITHUB_REF_NAME#v}" ]]; then
+            echo "The tag is $GITHUB_REF_NAME, but this is $version."
+            exit 1
+          fi
           cp README.md LICENSE "build/$name/"
           tar -czf "dist/$name.tar.gz" -C build "$name"
           (cd dist && shasum -a 256 *.tar.gz > checksums.txt)

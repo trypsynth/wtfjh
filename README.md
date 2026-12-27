@@ -21,7 +21,20 @@ Siri opened. 91 processes did something unusual, mostly corespeechd, Siri AI, in
 
 ## Install
 
-You need macOS 14 or later, and an administrator account, because macOS doesn't let other accounts read the log. To build it, you also need Swift 6 or later.
+You need macOS 14 or later, and an administrator account, because macOS doesn't let other accounts read the log.
+
+To download the latest release, for both Apple silicon and Intel:
+
+```sh
+curl -fLO https://github.com/trypsynth/wtfjh/releases/latest/download/wtfjh-macos.tar.gz
+tar -xzf wtfjh-macos.tar.gz
+sudo mkdir -p /usr/local/bin
+sudo cp wtfjh-macos/wtfjh /usr/local/bin
+```
+
+It isn't notarized, so if you download it in a browser instead, macOS will probably refuse to open it.
+
+To build it yourself, you also need Swift 6 or later:
 
 ```sh
 git clone https://github.com/trypsynth/wtfjh

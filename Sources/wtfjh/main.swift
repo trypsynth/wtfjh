@@ -1,6 +1,9 @@
 import Foundation
 import WTFJHCore
 
+/// The release workflow checks that this matches the tag.
+let version = "0.1.0"
+
 let usage = """
 	wtfjh: what the fuck just happened?
 
@@ -24,6 +27,7 @@ let usage = """
 	      --ignore PROCESS  Leave a process out. Can be repeated.
 	      --only PROCESS    Show only this process. Can be repeated.
 	      --raw             Keep the long identifiers in messages.
+	      --version         Show the version.
 	  -h, --help            Show this help.
 	"""
 
@@ -79,6 +83,9 @@ while !arguments.isEmpty {
 	case "--save": savePath = value()
 	case "--load": loadPath = value()
 	case "--at": times.append(value())
+	case "--version":
+		print("wtfjh \(version)")
+		exit(0)
 	case "-h", "--help":
 		print(usage)
 		exit(0)

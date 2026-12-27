@@ -22,6 +22,8 @@ let usage = """
 	      --unlike FILE     Leave out whatever also happened in this saved recording. Can be repeated.
 	      --about WORD      Prefer processes with this word in their names. Can be repeated.
 	      --ignore PROCESS  Leave a process out. Can be repeated.
+	      --only PROCESS    Show only this process. Can be repeated.
+	      --raw             Keep the long identifiers in messages.
 	  -h, --help            Show this help.
 	"""
 
@@ -45,6 +47,8 @@ var command: [String] = []
 var savePath: String?
 var loadPath: String?
 var unlikePaths: [String] = []
+var only: Set<String> = []
+var raw = false
 
 var arguments = Array(CommandLine.arguments.dropFirst())
 while !arguments.isEmpty {
@@ -68,6 +72,8 @@ while !arguments.isEmpty {
 	case "-n", "--lines": limit = whole()
 	case "-a", "--all": limit = nil
 	case "--unlike": unlikePaths.append(value())
+	case "--only": only.insert(value())
+	case "--raw": raw = true
 	case "--about": about.append(value())
 	case "--ignore": ignoring.insert(value())
 	case "--save": savePath = value()
@@ -164,7 +170,7 @@ do {
 	} else {
 		session = try await record()
 	}
-	print(Report.text(Analysis(baseline: session.baseline, runs: session.runs, about: about, ignoring: ignoring, unlike: unlike), limit: limit))
+	print(Report.text(Analysis(baseline: session.baseline, runs: session.runs, about: about, ignoring: ignoring, only: only, unlike: unlike), limit: limit, raw: raw))
 	// Save last, so that a file that can't be written doesn't lose the report.
 	if let savePath {
 		try session.save(to: savePath)

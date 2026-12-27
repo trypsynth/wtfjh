@@ -46,7 +46,7 @@ private func launch(pid: Int, ran: Int) -> [Entry] {
 @Test func matchesLaunchesWithDifferentProcessIDs() {
 	let analysis = Analysis(baseline: recording([]), runs: [recording(launch(pid: 100, ran: 53)), recording(launch(pid: 200, ran: 61))])
 	let text = Report.text(analysis, limit: 25)
-	#expect(text.hasPrefix("0 ms: Toaster[100] started\n50 ms: Toaster[100] quit after 53 ms\n"))
+	#expect(text.hasPrefix("Toaster opened. Nothing else did anything unusual.\n\n0 ms: Toaster[100] started\n50 ms: Toaster[100] quit after 53 ms\n"))
 }
 
 @Test func ignoresProcesses() {
@@ -147,4 +147,24 @@ private func launch(pid: Int, ran: Int) -> [Entry] {
 	let other = Session(baseline: recording([]), runs: [open("Kettle", extra: [])])
 	let analysis = Analysis(baseline: recording([]), runs: [open("Toaster", extra: [entry(1.3, "Toaster", "The coils are warming up")])], unlike: [other])
 	#expect(analysis.events.map(\.entry.message) == ["The coils are warming up"])
+}
+
+@Test func mergesProcessesThatSayTheSameThing() {
+	let run = recording(["Finder", "Toaster", "Kettle"].enumerated().map {
+		entry(1 + Double($0.offset) / 100, $0.element, "received request 76\($0.offset)", format: "received request %d")
+	} + [entry(3, "Bell", "received request 9", format: "received request %d")])
+	let text = Report.text(Analysis(baseline: recording([]), runs: [run]), limit: nil)
+	#expect(text.contains("\n0 ms: Finder, Toaster, and Kettle: received request 760\n2.00 s: Bell: received request 9\n"))
+}
+
+@Test func showsOnlyWhatItsAskedFor() {
+	let run = recording([entry(1, "Toaster", "Toast is ready"), entry(2, "Kettle", "Water is ready")])
+	#expect(Analysis(baseline: recording([]), runs: [run], only: ["toaster"]).events.map(\.entry.process) == ["Toaster"])
+}
+
+@Test func shortensIdentifiers() {
+	let message = "Window 12 <0x600007a7edfd900> for 5C3A4906-A821-4C1A-9D2F-459300000000 at 3766686322818"
+	#expect(Text.tidy(message) == "Window 12 <…> for … at …")
+	#expect(Text.tidy(message, raw: true) == message)
+	#expect(Text.tidy("app.toaster.1152921500311904500.1152921500311904505(501)") == "app.toaster.….…(501)")
 }

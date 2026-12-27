@@ -92,9 +92,18 @@ enum Text {
 		(byte | 32) >= 97 && (byte | 32) <= 122
 	}
 
+	/// Shortens the identifiers that mean nothing to a person and take forever to listen to.
+	static func withoutIdentifiers(_ text: String) -> String {
+		// Regexes are slow, and most messages have nothing this long in them.
+		guard text.utf8.contains(where: { $0 >= 48 && $0 <= 57 }) else { return text }
+		return text.replacing(/[0-9A-Fa-f]{8}(-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}/, with: "…")
+			.replacing(/\b0x[0-9A-Fa-f]{5,}/.wordBoundaryKind(.simple), with: "…")
+			.replacing(/\b[0-9]{9,}\b/.wordBoundaryKind(.simple), with: "…")
+	}
+
 	/// Tidies a message for one line of output.
-	static func tidy(_ message: String, limit: Int = 160) -> String {
-		var text = message.replacing(/\s+/, with: " ").trimmingCharacters(in: .whitespaces)
+	static func tidy(_ message: String, limit: Int = 160, raw: Bool = false) -> String {
+		var text = (raw ? message : withoutIdentifiers(message)).replacing(/\s+/, with: " ").trimmingCharacters(in: .whitespaces)
 		if let method = text.prefixMatch(of: /(_*\d*[-+]\[[^\]]+\])?(\w*_block_invoke(_\d+)?)?:?\s*/), method.range.upperBound < text.endIndex {
 			text.removeSubrange(method.range)
 		}

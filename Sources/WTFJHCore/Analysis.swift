@@ -21,6 +21,13 @@ public struct Analysis: Sendable {
 		public var count: Int
 		public var last: TimeInterval
 		public var score: Int
+
+		/// What it says, without the numbers, for telling when several processes say the same thing.
+		/// launchd says the same thing about everything, so there it includes which job it's about.
+		var text: String {
+			let text = Text.withoutNumbers(Text.tidy(entry.message))
+			return entry.process == "launchd" ? text + Text.withoutNumbers(entry.subsystem) : text
+		}
 	}
 
 	public var events: [Event]
@@ -28,11 +35,12 @@ public struct Analysis: Sendable {
 	public var kept: Int
 	public var runs: Int
 
-	public init(baseline: Recording, runs: [Recording], about: [String] = [], ignoring: Set<String> = [], unlike: [Session] = []) {
+	public init(baseline: Recording, runs: [Recording], about: [String] = [], ignoring: Set<String> = [], only: Set<String> = [], unlike: [Session] = []) {
 		let ignored = Set(ignoring.map { $0.lowercased() }).union(["log", "wtfjh"])
 		func counts(_ recording: Recording) -> [String: Int] {
 			recording.entries.reduce(into: [:]) { $0[$1.key, default: 0] += 1 }
 		}
+		let wanted = Set(only.map { $0.lowercased() })
 		let idle = counts(baseline)
 		let others = runs.dropFirst().map(counts)
 		let firsts = runs.map { run in
@@ -47,7 +55,8 @@ public struct Analysis: Sendable {
 			return
 		}
 		var found: [String: Event] = [:]
-		for entry in first.entries where !ignored.contains(entry.process.lowercased()) {
+		for entry in first.entries where !ignored.contains(entry.process.lowercased())
+			&& (wanted.isEmpty || wanted.contains(entry.process.lowercased())) {
 			let key = entry.key
 			let offset = entry.time.timeIntervalSince(first.start)
 			if found[key] == nil {
@@ -105,7 +114,7 @@ public struct Analysis: Sendable {
 	/// less interesting, so that one busy moment doesn't fill the list.
 	public func highlights(_ limit: Int) -> [Event] {
 		var seen: Set<String> = []
-		var left = events.filter { seen.insert("\($0.entry.process) \(Text.withoutNumbers(Text.tidy($0.entry.message)))").inserted }
+		var left = events.filter { seen.insert($0.text).inserted }
 		var picked: [Event] = []
 		while picked.count < limit, let best = left.indices.max(by: { (left[$0].score, -left[$0].offset) < (left[$1].score, -left[$1].offset) }) {
 			let event = left.remove(at: best)

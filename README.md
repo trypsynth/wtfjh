@@ -9,6 +9,8 @@ macOS logs thousands of lines a second, and nearly all of them have nothing to d
 Here's some of what it says about opening Siri on macOS 27:
 
 ```
+Siri opened. 91 processes did something unusual, mostly corespeechd, Siri AI, intelligenceflowd, assistant_cdmd, and privatecloudcomputed.
+
 0 ms: Siri[69443] started
 38 ms: Siri[1470]: application became active
 46 ms: Siri[1470]: SiriNCActionHotkeyActivate - Unspecified
@@ -73,7 +75,9 @@ A saved recording has everything that was logged at the time in it, not only wha
 
 - Times count from the first event shown, and come from the first run.
 - A number after a process's name, like `Siri[1470]`, is its process ID. You only get one when two processes have the same name, or when something starts or quits.
-- Picking the interesting lines is guesswork. `--all` shows everything unusual, and `--about` nudges it toward the processes you care about.
+- Picking the interesting lines is guesswork. `--all` shows everything unusual, and `--about` nudges it toward the processes you care about. `--only` shows nothing but the ones you name.
+- When several processes say the same thing at once, they share a line.
+- Long identifiers are cut down to `…`, because nobody wants to listen to those. `--raw` keeps them.
 - macOS hides some of what it logs, and it shows up as `<private>`. wtfjh can't get it back.
 - If you use VoiceOver, it logs what it's doing too. `--ignore VoiceOver` leaves it out.
 - macOS throws away its quieter messages after a while, so `--at` works best on things that happened recently.

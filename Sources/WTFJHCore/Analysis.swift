@@ -66,9 +66,9 @@ public struct Analysis: Sendable {
 			found[key]!.last = offset
 		}
 		let scale = baseline.duration > 0 ? first.duration / baseline.duration : 1
-		let apps = Launchd.apps(first.entries)
+		let apps = Launchd.identities(first.entries)
 		let elsewhere = unlike.flatMap(\.runs).reduce(into: Set<String>()) { keys, run in
-			let apps = Launchd.apps(run.entries)
+			let apps = Launchd.identities(run.entries)
 			for entry in run.entries { keys.insert(entry.key(apps: apps)) }
 		}
 		let unusual = found.filter { key, event in
@@ -197,6 +197,15 @@ enum Launchd {
 				let match = entry.message.firstMatch(of: /Successfully spawned (.+?)\[/) else { return nil }
 			return String(match.1)
 		})
+	}
+
+	/// Those apps' names and bundle IDs, longest first, since a name is often part of its bundle ID.
+	static func identities(_ entries: [Entry]) -> [String] {
+		let bundles = entries.compactMap { entry -> String? in
+			guard entry.process == "launchd", entry.message.contains("Successfully spawned") else { return nil }
+			return entry.subsystem.firstMatch(of: /\/application\.(.+?)\.\d+/).map { String($0.1) }
+		}
+		return apps(entries).union(bundles).sorted { ($1.count, $0) < ($0.count, $1) }
 	}
 
 	/// Reads launchd's two useful messages: that it started something, and that something quit.

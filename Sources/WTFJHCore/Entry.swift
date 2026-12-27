@@ -27,8 +27,8 @@ public struct Entry: Codable, Sendable {
 	/// launchd puts the job and its process ID in the subsystem.
 	public var key: String { key(apps: []) }
 
-	/// The same, but with the names of these apps taken out, so that one app doing something matches another doing it.
-	func key(apps: Set<String>) -> String {
+	/// The same, but with these names and bundle IDs of apps taken out, longest first, so that one app doing something matches another doing it.
+	func key(apps: [String]) -> String {
 		let launchd = process == "launchd"
 		let name = apps.contains(process) ? "\u{1F}app" : process
 		var key = "\(name)\u{1F}\(launchd ? (apps.isEmpty ? Text.withoutNumbers(subsystem) : "") : subsystem)\u{1F}\(category)\u{1F}\(format)"

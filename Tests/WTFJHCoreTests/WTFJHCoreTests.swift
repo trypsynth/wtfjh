@@ -142,6 +142,7 @@ private func launch(pid: Int, ran: Int) -> [Entry] {
 			entry(1, "launchd", "Successfully spawned \(name)[70] because launch job demand", format: "%s", pid: 1, subsystem: "gui/501/application.com.example.\(name).1 [70]"),
 			entry(1.1, name, "Session activated"),
 			entry(1.2, "Dock", "Inserting tile"),
+			entry(1.2, "sharedfilelistd", "get list com.example.\(name)", format: "%s"),
 		] + extra)
 	}
 	let other = Session(baseline: recording([]), runs: [open("Kettle", extra: [])])

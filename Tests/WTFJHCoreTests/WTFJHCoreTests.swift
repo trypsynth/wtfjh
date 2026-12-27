@@ -169,3 +169,10 @@ private func launch(pid: Int, ran: Int) -> [Entry] {
 	#expect(Text.tidy(message, raw: true) == message)
 	#expect(Text.tidy("app.toaster.1152921500311904500.1152921500311904505(501)") == "app.toaster.….…(501)")
 }
+
+@Test func onlyCountsNetworkChatter() {
+	let chatter = (0..<60).map { entry(1 + Double($0) / 100, "Toaster", "Handshake incomplete", subsystem: "com.apple.network") }
+	let text = Report.text(Analysis(baseline: recording([]), runs: [recording(chatter + [entry(3, "Toaster", "Toast is ready")])]), limit: 1)
+	#expect(!text.contains("Said the most"))
+	#expect(text.contains("Left out of that: 60 lines about network connections, from Toaster."))
+}

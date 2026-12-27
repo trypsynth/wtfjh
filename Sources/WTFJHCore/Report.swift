@@ -21,10 +21,16 @@ public enum Report {
 			if event.count > 1 && others.isEmpty { line += " (\(number(event.count)) times)" }
 			return line
 		}
-		let chatty = analysis.events.filter { $0.count >= 50 }.sorted { $0.count > $1.count }.prefix(5)
+		let chatty = analysis.events.filter { $0.count >= 50 && !$0.entry.isNetworking }.sorted { $0.count > $1.count }.prefix(5)
 		if !chatty.isEmpty {
 			lines += ["", "Said the most:"]
 			lines += chatty.map { "\(number($0.count)) times, \($0.entry.process): \(Text.tidy($0.entry.message, raw: raw))" }
+		}
+		let networking = analysis.events.filter(\.entry.isNetworking).reduce(into: [String: Int]()) { $0[$1.entry.process, default: 0] += $1.count }
+			.filter { $0.value >= 50 }.sorted { ($1.value, $0.key) < ($0.value, $1.key) }
+		if !networking.isEmpty {
+			let total = networking.reduce(0) { $0 + $1.value }
+			lines += ["", "Left out of that: \(count(total, "line")) about network connections, from \(list(networking.map(\.key)))."]
 		}
 		lines += ["", "\(count(analysis.logged, "line")) logged, \(number(analysis.kept)) of them unusual, \(count(shown.count, "event")) shown."]
 		return lines.joined(separator: "\n")

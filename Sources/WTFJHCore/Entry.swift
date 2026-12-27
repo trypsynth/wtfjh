@@ -22,6 +22,11 @@ public struct Entry: Codable, Sendable {
 		self.message = message
 	}
 
+	/// Whether this is about the workings of a network connection. One connection can log hundreds of these.
+	var isNetworking: Bool {
+		["com.apple.network", "com.apple.CFNetwork", "com.apple.networkextension"].contains(subsystem)
+	}
+
 	/// Identifies "the same message", whatever numbers were in it. The format string does most of the work.
 	/// Some programs log everything through "%s", so when a format says nothing itself, the text goes in too.
 	/// launchd puts the job and its process ID in the subsystem.

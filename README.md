@@ -76,6 +76,7 @@ A saved recording has everything that was logged at the time in it, not only wha
 - Times count from the first event shown, and come from the first run.
 - A number after a process's name, like `Siri[1470]`, is its process ID. You only get one when two processes have the same name, or when something starts or quits.
 - Picking the interesting lines is guesswork. `--all` shows everything unusual, and `--about` nudges it toward the processes you care about. `--only` shows nothing but the ones you name.
+- Opening one network connection can log hundreds of lines, so those are only counted. `--all` still lists them.
 - When several processes say the same thing at once, they share a line.
 - Long identifiers are cut down to `…`, because nobody wants to listen to those. `--raw` keeps them.
 - macOS hides some of what it logs, and it shows up as `<private>`. wtfjh can't get it back.
